@@ -379,7 +379,7 @@ In the same way, the "agent" exists outside of the protocol as well. It is an AI
 This distinction is important because it helps us understand how to properly layer the system.
 
 
-### ACP Manages Dialog Context - not LLM Context
+### ACP Manages Dialog Context - not LLM Context {#dialog-context-holder}
 
 The ACP protocol is not directly transmitting LLM context. The naive way to think about LLM context is that it is just a growing log that concatenates each piece of input sent from principal to agent, and each output from agent to principal. If that were true, there would be no distinction between the dialog context and LLM context. But, this is not the case.
 
@@ -561,7 +561,15 @@ As noted in {{network-arch}}, ACP needs to handle the fact that the agentic dial
 
 Similarly, ACP needs to provide recovery in case any of these hosts should fail during the agentic dialog. This can happen during the exchange of real-time media (e.g., a server fails while receiving the user's voice input), or during the transmission of non-real-time input (the client sends a text message, and the server failed while processing it, but before completion of that processing).
 
-ACP also needs to provide rehydration. If a new client instance starts up in the middle of the dialog, it may need to hydrate any input or output which had been sent or received but not yet made it to any local databases used for storage.
+ACP also needs to provide rehydration. If a new client instance starts up in the middle of the dialog, it may need to hydrate any input or output which had been sent or received but not yet made it to any local databases used for storage. Each protocol binding is required either to support rehydration or to state that it does not.
+
+Recovery needs to handle two cases differently.
+
+In a planned move, the server signals that the client should re-attach elsewhere, much like an HTTP/2 GOAWAY. The client resumes the agentic dialog on a new connection with the same ADID, authenticates again, and follows the normal resumption rules. A planned move of the endpoint that holds the authoritative dialog context ({{dialog-context-holder}}) is a hand-off of that role, not a new agentic dialog.
+
+After an interruption, the client and server first resynchronize the dialog context, because its state may have changed while they were disconnected. They then establish the outcome of each request that was in flight before deciding whether to resend it. This is possible only if a receiver records that it has taken responsibility for a request before it starts to act on it, and keeps that record for as long as the agentic dialog can resume. A receiver that fails after acting on a request then never reports the request as not received. Taking responsibility for a request does not mean the request has completed.
+
+Requests carry identifiers that let a receiver detect a repeat. A repeated request with the same identifier is not processed again. A request that reuses an identifier for a different operation is refused. If the authoritative endpoint is unreachable, the others suspend actions that depend on unconfirmed state changes, and do not create a new agentic dialog solely because a path or an intermediary failed.
 
 
 ### Structured Error and Progress Signaling {#error-signaling}
