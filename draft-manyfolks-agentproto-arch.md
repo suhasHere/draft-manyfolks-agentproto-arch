@@ -187,10 +187,10 @@ Progress:
 
 
 Dialog Context:
-: Dialog context refers to the state maintained by, and exchanged via, the ACP protocol. Each agentic dialog is associated 1-1 with an instance of dialog context. The dialog context has two primary elements - meta-data and the log. Meta-data is the set of information that is required for the operation of the protocol itself, and includes protocol identifiers (such as the Agentic Dialog Identifier (ADID)), the identity of the principal, typed relationships to other dialogs, identities of the principals in any delegation chain, the URI for the agent, supported modalities, start time, and so on. The log is the append-only collection of the inputs provided by the principal, the outputs provided by the agent (inclusive of response, information and progress output). The log includes data across all modalities, including real-time voice and video, along with text, images and structured data.
+: Dialog context refers to the state maintained by, and exchanged via, the ACP protocol. Each agentic dialog is associated 1-1 with an instance of dialog context. The dialog context is the set of information that is required for the operation of the protocol itself. It includes protocol identifiers (such as the Agentic Dialog Identifier (ADID)), lifecycle state, the identity of the principal, typed relationships to other dialogs, identities of the principals in any delegation chain, the URI for the agent, supported modalities, start time, and correlation metadata for the log, such as the identifiers and positions of log entries. It may also include commitments to the log, such as hashes, that let participants check that they hold the same log without exchanging its content. The dialog context does not include the content of the log, and is distinct from LLM context.
 
 Log:
-: The portion of the dialog context that is the append-only sequence of input from the principal and output (response, information and progress) from the agent.
+: The append-only sequence of input from the principal and output (response, information and progress) from the agent. The log includes data across all modalities, including real-time voice and video, along with text, images and structured data. Its content is application state held by the participants. The protocol carries the content without interpreting it, and keeps the metadata of each entry in the dialog context.
 
 Agentic Dialog Identifier (ADID):
 : An identifier which identifies an agentic dialog and the context associated with it. This identifier survives network interruption or change.
@@ -329,7 +329,7 @@ Agentic dialogs have other properties which are impactful on the protocol.
 
 ### It has a Start
 
-Perhaps obvious but worth stating. The agentic dialog has a start. This start is the point at which the dialog context and LLM context are both initialized. The LLM context may not be initialized as empty; the agent might use the identity of the principal to add personalization. Or, it may be a coding agent which reads an agents.md file to initialize what it is doing. It might read system instructions. For the agent to behave properly, it needs to be told that a particular agentic dialog is starting. The log portion of the dialog context is, however, initialized as empty.
+Perhaps obvious but worth stating. The agentic dialog has a start. This start is the point at which the dialog context and LLM context are both initialized. The LLM context may not be initialized as empty; the agent might use the identity of the principal to add personalization. Or, it may be a coding agent which reads an agents.md file to initialize what it is doing. It might read system instructions. For the agent to behave properly, it needs to be told that a particular agentic dialog is starting. The log is, however, initialized as empty.
 
 ### It may be Long Lived
 
@@ -383,9 +383,9 @@ The ACP protocol is not directly transmitting LLM context. The naive way to thin
 
 Firstly, the LLM context is usually initialized with system instructions, which are never seen by the principal and never need to be seen by them. These are never transmitted on the wire by ACP, and do not form part of the dialog context. Similarly, if an agent loads a skill, the skill details are added to the context. However, those details are not transmitted over the wire by ACP, nor are they added to the dialog context. The dialog context would just indicate that the skill was loaded. Indeed, skills might be considered proprietary and it is an explicit goal of the vendor of the agent to not send them to anyone who uses the agent!
 
-What ACP does exchange, is input and output. Input is information the principal wishes to send to the agent, and output is information the agent wishes to send to the principal. The input and output are appended to form the log, the main part of the dialog context.
+What ACP does exchange, is input and output. Input is information the principal wishes to send to the agent, and output is information the agent wishes to send to the principal. The input and output are appended to form the log. The dialog context records the metadata of each log entry, not its content.
 
-ACP doesn't define how the agent evolves the LLM context based on the input, nor does it define how the output from the agent is funnelled into ACP. This means that ACP is seeing just the "on-the-wire" exchange, and that exchange is stored in the log that is part of the dialog context. The dialog context is associated 1-1 with the agentic dialog. However, the mapping of an agentic dialog to the LLM context is a matter of local implementation.
+ACP doesn't define how the agent evolves the LLM context based on the input, nor does it define how the output from the agent is funnelled into ACP. This means that ACP is seeing just the "on-the-wire" exchange, and that exchange is stored in the log. The dialog context is associated 1-1 with the agentic dialog. However, the mapping of an agentic dialog to the LLM context is a matter of local implementation.
 
 The distinction between LLM context and dialog context also aligns with the distinction between server and agent. The LLM context is a core property of the agent, NOT of the server, whereas the dialog context is a property of the server, and not its associated agent. In ACP,  we are conveying information to and from the agent on the server, but the LLM context lives with the agent. The protocol will concern itself with technical conveyance issues necessary to make sure both client and server have an aligned view of the dialog context. But, how that dialog context is related to the LLM context is a matter of local implementation.
 
@@ -470,7 +470,7 @@ We can think about the ACP protocol as have three core building blocks.
 
 Agentic dialog management is the central role of the protocol.
 
-Its role is to identify an agentic dialog, to provide lifecycle management for it, to exchange input and output used to grow dialog context, and to allow the agentic dialog to continue through the failure of clients, servers and network throughout its lifecycle. It can work within a single trust domain, or across trust domains.
+Its role is to identify an agentic dialog, to provide lifecycle management for it, to exchange input and output that form the log, and to allow the agentic dialog to continue through the failure of clients, servers and network throughout its lifecycle. It can work within a single trust domain, or across trust domains.
 
 It is the building block that allows a dialog context to remain recognizable over multiple hops, over time,
 and across transport connections.
