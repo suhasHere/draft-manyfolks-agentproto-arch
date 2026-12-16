@@ -750,7 +750,7 @@ AI agents enlarge the attack surface: they act autonomously, delegate across adm
 
 Delegated authority is the primary risk. A rogue or compromised agent may attempt to use delegated authority beyond the task it was granted, or to broaden it as it delegates onward. As required in {{intent-execution}} and {{delegation-chain}}, authority granted to an agent is scoped to the delegated task and cannot be broadened along the chain, and the delegation chain is verifiable at each hop so an agent on the chain cannot forge or escalate it.
 
-Knowledge of an Activity identifier is not authorization. Possessing it grants no access to dialog context and permits no action; it supports correlation only, and only for an authorized party.
+Knowledge of an ADID, or of a typed relationship that names one, is not authorization. Possessing it grants no access to dialog context and permits no action. It supports correlation only, and only for an authorized party.
 
 Valid credentials do not show that an agent runs on an uncompromised platform. Attestation allows a peer to assess the integrity of the agent's execution environment.
 
