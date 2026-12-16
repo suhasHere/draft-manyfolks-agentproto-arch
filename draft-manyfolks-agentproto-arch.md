@@ -96,6 +96,8 @@ informative:
 
   RFC9420:
 
+  RFC9457:
+
   RFC3550:
 
   I-D.ietf-wimse-aims:
@@ -565,6 +567,17 @@ ACP also needs to provide rehydration. If a new client instance starts up in the
 ### Structured Error and Progress Signaling {#error-signaling}
 
 ACP is required to carry more than the final output of the agent in each turn. It is required to also convey incremental output, progress updates, checkpoint states, cancellation states, and structured errors usable by an orchestrating peer. Error signaling is required to distinguish transport failure from application failure, authorization failure, policy rejection, timeout, validation failure, and interoperability problems. Progress and liveness notifications are required to be representable independently of final completion so that a peer can tell whether an agent is active, blocked on external input, or waiting in a recoverable state. It is required to ensure that terminal error or cancellation signals are not silently lost if an ordinary data stream fails.
+
+Errors are required to say precisely what could not be established, so that the sender can decide what to do next. In particular, error signaling is required to distinguish:
+
+- a request that failed, a request that was accepted but could not finish, and a request that never ran;
+- an authorization decision that could not be determined, such as when the status of a credential cannot be checked, from an authorization that was refused;
+- a scope violation, in which the sender holds a valid credential but the request exceeds the authority delegated to it, from other authorization failures;
+- a translation failure at a mediator ({{mediators}}), on the request or on the response.
+
+Failures are reported at the layer where they occur. The transport reports transport failures, ACP reports failures of the agentic dialog, and the application protocol, such as MCP or A2A, reports failures of its own operations. Protocol bindings map ACP errors onto their carrier, for example onto problem details {{RFC9457}} for HTTP. An error does not reveal policy details beyond what the sender needs to act.
+
+An agentic dialog can also end normally without the outcome a participant wanted, such as a request that was declined or deferred. That is a result of the agentic dialog, not an error, and the protocol is required to let it be stated as such.
 
 ### Cancellation and Interruption {#cancellation}
 
