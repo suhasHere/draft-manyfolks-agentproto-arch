@@ -422,7 +422,7 @@ In the same way, a particular named agent - and any instance of an agentic dialo
 
 ACP, as an on-the-wire protocol, runs over an IP network between the clients and servers.
 
-The ACP protocol is fundamentally two-party - it is between a principal and an agent. More complex topologies are supported by cascading together multiple independent agentic dialogs. For example, a user might connect to a an agent for banking, and that agent connects to a second agent for a mortgage quote. In this case, there are two distinct agentic dialogs, two independent instances of ACP. They are correlated through delegated identities, the chain of dialog context identifiers passed from one to the other, and the correlation mechanisms described in this document.
+The ACP protocol is fundamentally two-party - it is between a principal and an agent. More complex topologies are supported by cascading together multiple independent agentic dialogs. For example, a user might connect to a an agent for banking, and that agent connects to a second agent for a mortgage quote. In this case, there are two distinct agentic dialogs, two independent instances of ACP. They are correlated through delegated identities, the typed relationships each agent records between the dialogs it takes part in, and the correlation mechanisms described in this document. Within an administrative domain, the chain of ADIDs may be passed from one dialog to the next. Across a trust boundary, it stays in the domain where it originated ({{trust-boundaries}}).
 
 The clients and servers exist on IP hosts. The agent in the picture is conceptual in nature, and is not an IP host. It might be a human, but most often is an AI agent composed of a harness and LLM, building and using context fed by the input received from the server.
 
@@ -588,7 +588,7 @@ the delegating agent for the next. A delegating agent can re-delegate authority
 derived from the original principal. A delegation can be revoked or terminated
 independently of the agentic dialog in which it was used.
 
-In delegated use cases, there are two distinct agentic dialogs, each with a distinct dialog context and a distinct ADID. The first is between the principal and the delegating agent, and the second between the delegating agent and the delegated agent. We refer to the second of these as the delegated dialog context. The delegated dialog context has two additional pieces of meta-data - the ADID of the first dialog context, and the identity of the principal in the first context. The delegating agent is responsible for communicating these over ACP. Conceptually, it looks like this:
+In delegated use cases, there are two distinct agentic dialogs, each with a distinct dialog context and a distinct ADID. The first is between the principal and the delegating agent, and the second between the delegating agent and the delegated agent. We refer to the second of these as the delegated dialog context. The delegated dialog context has two additional pieces of meta-data - the ADID of the first dialog context, and the identity of the principal in the first context. The delegating agent is responsible for communicating these over ACP, subject to {{trust-boundaries}}. Conceptually, it looks like this:
 
 ~~~
 
@@ -608,6 +608,25 @@ The ADID-Delegation-Chain represents a specific form of typed dialog correlation
 The constraints in {{intent-execution}} and {{delegation-chain}} apply: the
 authority passed at each hop is limited to the delegated task and is not
 broadened along the chain.
+
+### Trust Boundaries {#trust-boundaries}
+
+When delegation crosses a trust boundary, the participant at the edge of the originating domain opens a linked dialog with its own ADID and dialog context. The ADID of the originating dialog, and the credentials used in it, stay in the originating domain. Authority crosses the boundary through credentials issued for the other domain, such as by identity chaining {{I-D.ietf-oauth-identity-chaining}} or by a delegation chain in which each delegator signs the hop it grants.
+
+~~~
+          dialog D1                          dialog D2
+Requester ---------> Edge participant ------------------> Agent or tool
+(Domain A)           (Domain A)        |                  (Domain B)
+                     keeps D2 -> D1    | trust boundary
+~~~
+
+The following apply:
+
+- The ADID-Delegation-Chain crosses a trust boundary only by agreement between the two domains. Without such an agreement, the edge participant omits it, or includes only the entries the other domain may learn.
+- The edge participant retains the typed relationship between the two dialogs. Cancellation, termination, and revocation in the originating dialog propagate to the linked dialog through that retained relationship, even though the other domain does not learn of it.
+- A participant that has not received a relationship cannot conclude that none exists. A missing relationship means "cannot determine". Such a participant relies on the delegation credential for checks that would otherwise use the chain of ADIDs, such as detecting a delegation loop.
+- The delegation credential presented in the linked dialog is bound to that dialog, so that it cannot be replayed in another.
+- Two domains may instead agree to share one agentic dialog across the boundary.
 
 ## Multi-party Interaction {#multi-party}
 
