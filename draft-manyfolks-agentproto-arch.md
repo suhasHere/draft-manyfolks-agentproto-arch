@@ -581,7 +581,17 @@ An agentic dialog can also end normally without the outcome a participant wanted
 
 ### Cancellation and Interruption {#cancellation}
 
-Agent execution may be interrupted by user/principal action, policy enforcement, higher-priority work, loss of authorization, or dependent-subtask failure. The protocol is required to define explicit application-layer cancellation and interruption signaling, rather than rely on connection teardown at transport protocol layer. Cancellation is required to identify the affected scope, including a single invocation, delegated subtree, or entire agentic dialog. Receiving agents are required to treat cancellation as idempotent and report whether execution stopped, had already completed, or could not be fully rolled back due to an irreversible action. In multi-hop deployments, interruption semantics are required to propagate predictably so that dependent subtasks do not continue after withdrawal of the parent task.
+Agent execution may be interrupted by user/principal action, policy enforcement, higher-priority work, loss of authorization, or dependent-subtask failure. The protocol is required to define explicit application-layer cancellation and interruption signaling, rather than rely on connection teardown at transport protocol layer. Cancellation is required to identify the affected scope, including a single invocation, delegated subtree, or entire agentic dialog. Receiving agents are required to treat cancellation as idempotent and report one of the following outcomes:
+
+- the work stopped before completing;
+- the work had already completed;
+- the work stopped, and some but not all of its actions were rolled back;
+- the work stopped, but an action it took could not be rolled back;
+- it cannot yet be determined whether the work, or work it delegated, stopped.
+
+The last outcome lets an intermediate agent whose next hop has gone silent answer honestly instead of guessing. An agent that cannot reverse an action may also describe what it offers in its place, such as a refund.
+
+In multi-hop deployments, interruption semantics are required to propagate predictably so that dependent subtasks do not continue after withdrawal of the parent task. An agent that propagates a cancellation to the linked dialogs it opened reports the least favorable outcome among its own and those it received. A linked dialog that does not answer in time counts as "cannot yet be determined". The originator of a cancellation therefore learns whether it took effect along the whole chain, or that this could not be established. An operation that was undone is reported differently from one that never ran.
 
 ### Intermediaries and Mediators {#mediators}
 
