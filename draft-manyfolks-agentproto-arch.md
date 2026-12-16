@@ -655,6 +655,8 @@ The original principal is the same at every hop. In a longer chain, Delegated-Fr
 
 The ADID-Delegation-Chain represents a specific form of typed dialog correlation, as described in {{relationships}}.
 
+ACP uses minimal chains. No trace identifier is required at every hop. Each agent retains the relationships between the dialogs it takes part in, which is enough for cancellation, termination, and revocation to reach every dialog below it, and for an auditor to rebuild the chain afterwards by joining each hop's records. Conveying a relationship to the next hop and retaining it are separate choices.
+
 The constraints in {{intent-execution}} and {{delegation-chain}} apply: the
 authority passed at each hop is limited to the delegated task and is not
 broadened along the chain.
