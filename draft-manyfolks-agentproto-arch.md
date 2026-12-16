@@ -570,6 +570,23 @@ ACP is required to carry more than the final output of the agent in each turn. I
 
 Agent execution may be interrupted by user/principal action, policy enforcement, higher-priority work, loss of authorization, or dependent-subtask failure. The protocol is required to define explicit application-layer cancellation and interruption signaling, rather than rely on connection teardown at transport protocol layer. Cancellation is required to identify the affected scope, including a single invocation, delegated subtree, or entire agentic dialog. Receiving agents are required to treat cancellation as idempotent and report whether execution stopped, had already completed, or could not be fully rolled back due to an irreversible action. In multi-hop deployments, interruption semantics are required to propagate predictably so that dependent subtasks do not continue after withdrawal of the parent task.
 
+### Intermediaries and Mediators {#mediators}
+
+Intermediaries and mediators both sit between a principal and an agent, but they play different roles.
+
+An intermediary, such as a relay or proxy, forwards ACP messages and is not a participant. It is required to preserve the ADID and the lifecycle state it forwards. It does not create an agentic dialog, and its failure does not change the agentic dialog. The client and server continue through another path.
+
+A mediator is a participant, such as a gateway that translates between ACP and another protocol, or a gateway at a trust boundary ({{trust-boundaries}}). It has the following responsibilities:
+
+- A mediator keeps a mapping between the ADID and any identifiers used on the other side, such as an A2A context or an MCP session. Where the other protocol has an extension point, the mediator carries the ADID in it.
+- When a mediator cannot translate a request or response, it reports a translation failure to the sender. It does not silently open an unrelated agentic dialog instead.
+- A mediator forwards signed objects, such as authorization requests and approvals, without modification. It translates only what the other protocol requires, so that the receiver can verify the original signer.
+- A mediator propagates cancellation, termination, and revocation to the linked dialogs it opened, and reports their outcomes back ({{cancellation}}).
+
+A failed mediator can be replaced. Where the agentic dialog survives, a replacement continues it from the established dialog context, keeping the same ADID, subject to authentication and authorization. Where the agentic dialog cannot survive, the replacement opens a new one and records a "replaces" relationship to the old one ({{relationships}}).
+
+Policy may require that a named mediator was validated. The protocol may carry a reference to evidence of that validation. A missing reference is a limit on what the receiver can conclude, not proof that no validation occurred.
+
 
 ## Delegation {#delegation}
 
