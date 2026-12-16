@@ -501,9 +501,11 @@ The ADID-Delegation-Chain described in {{delegation}} represents one form of typ
 
 Other potential relationship types include:
 
-- continuation-of: the dialog continues the work of the referenced dialog, for example after a handoff. It does not by itself assert termination of the referenced dialog.
-- replaces: the dialog supersedes the referenced dialog in fulfilling a particular purpose.
-- aggregated-from: the dialog combines results from several referenced dialogs.
+- continuation-of: the dialog continues the work of the referenced dialog, for example after a handoff, or carries updates on its outcome after it ended. It does not by itself assert termination of the referenced dialog.
+- replaces: the dialog supersedes the referenced dialog in fulfilling a particular purpose. It is needed only where the referenced dialog cannot continue, since a dialog that survives the failure of a participant keeps its ADID ({{mediators}}).
+- aggregated-from: the dialog combines results from several referenced dialogs. It is delegation from more than one parent. The dialog acts under the authority of each parent separately, and authority from different parents is not combined.
+
+Each relationship type is required to state whether lifecycle events follow it. Cancellation, termination, and revocation of a dialog propagate along delegation relationships to the dialogs delegated from it. They do not propagate along continuation-of, so a continuation can outlive the dialog it continues. This distinction is the one that matters for interoperability, so a baseline needs at least one relationship type of each kind.
 
 A typed relationship is correlation metadata. It does not establish authority, prove that a delegation occurred, or grant access to the referenced dialog. Authority continues to be established by credentials and the constraints in {{delegation}} and {{delegation-chain}}. Possession of a relationship does not authorize resolution of another dialog's context.
 
