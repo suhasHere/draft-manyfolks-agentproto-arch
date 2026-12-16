@@ -224,6 +224,15 @@ Tool:
 Trust Boundary:
 : A boundary between administrative domains.
 
+Linked Dialog:
+: An agentic dialog that a participant opens because of another agentic dialog, such as for delegation or at a trust boundary. It has its own ADID and dialog context. The participant that opens it records a typed relationship to the dialog that caused it.
+
+Intermediary:
+: An entity that forwards ACP messages between a client and a server without taking part in the agentic dialog, such as a relay or proxy. An intermediary preserves the ADID and does not create agentic dialogs.
+
+Mediator:
+: A participant that joins agentic dialogs on either side of it, such as a gateway that translates between protocols or a gateway at a trust boundary. A mediator is a principal in one agentic dialog and an agent in another, and opens linked dialogs.
+
 Message:
 : A discrete unit of communication exchanged between the principal and agent
 
