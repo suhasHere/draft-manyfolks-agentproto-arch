@@ -147,6 +147,9 @@ Principal:
 : An entity whose role is to provide input to, and receive output from, an agent.
 The principal can be a human user (as in the user agent to AI agent case noted above), but the principal can also be an AI agent - as in the A2A case.
 
+Original Principal:
+: The user, organization, or workload whose authority started a chain of delegation. Every agentic dialog in the chain acts on its behalf. No hop replaces or removes it. It may be identified by a pseudonym that only the issuer of the chain can resolve.
+
 User:
 : A human being who plays the role of the principal. In this document, the word "user" always implies a human being.
 
@@ -598,6 +601,8 @@ Principal --------------> Delegating Agent --------------> Delegated Agent
 
 ADID 167 refers to the agentic dialog between the principal and delegating agent. There is a separate agentic dialog, with ADID 293, between the delegating agent and the delegated agent. However, when the second agentic dialog is formed, the delegating agent provides the chain of prior ADIDs. In this case, there is just one - 167 - which refers to the agentic dialog which triggered it. The delegating agent also conveys the identity of the principal on whose behalf they are operating, in this case it is the original principal.
 
+The original principal is the same at every hop. In a longer chain, Delegated-From still names the original principal, and no hop replaces or removes it. The identity of the original principal comes from the delegation credential, not from a value the delegating agent asserts, so a delegated agent can verify it. The immediate delegator, the agent that opened the delegated dialog, is identified separately through its own credentials. An agent that acts under authority granted to it directly, such as a service calling a payment processor under its own contract, is not delegating. It is the original principal of any chain it starts, and it does not pass on the authority of the principal it serves.
+
 The ADID-Delegation-Chain represents a specific form of typed dialog correlation, as described in {{relationships}}.
 
 The constraints in {{intent-execution}} and {{delegation-chain}} apply: the
@@ -663,6 +668,8 @@ The architecture keeps the following identities distinct:
   whose behalf an agent acts;
 - the agent identity, which is the identity of the agent itself and is
   distinct from that of the principal;
+- the original principal identity, which is the identity of the party whose authority started a delegation chain, and which stays the same at every hop;
+- the immediate delegator identity, which is the identity of the agent that delegated to this hop.
 
 
 Keeping these identities distinct is required so that the system can
