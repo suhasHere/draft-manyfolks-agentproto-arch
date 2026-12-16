@@ -786,6 +786,8 @@ this traceability is required to be cryptographically verifiable, so that
 no party can later deny its role. The mechanism for recording and
 verifying it is outside the scope of this document.
 
+So that such a mechanism can work later, ACP retains what it needs as part of the dialog context. That includes the ADIDs, the typed relationships between dialogs, and the identities of the original principal and of each agent. Retaining them is not enough on its own. They need to be verifiable, for example through signed control messages and a chain of hashes over successive dialog context states, so that a party cannot later rewrite the record unnoticed.
+
 
 # Transport Aspects {#transport}
 
