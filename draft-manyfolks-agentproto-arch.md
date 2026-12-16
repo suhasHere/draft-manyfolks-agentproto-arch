@@ -719,6 +719,8 @@ Support for shared multi-party dialogs is optional. Pairwise dialogs remain the 
 
 OPEN ISSUE -  Do we want multi-party support? If we do, there are several different architectural approaches for it. One is - introduce the idea that an agentic dialog is foundationally multiparty, with two-party as a simplified sub-case. The alternative is to keep an agentic-dialog as two party, and introduce an additional protocol identifier - a "conference ID" - and associated primitives.
 
+Whichever approach is taken, a two-party baseline should not preclude later multi-party support. Where an agent composes a multi-party interaction from pairwise dialogs, as Agent 1 does above, the other participants depend on it for state that no single pairwise dialog holds. Interoperable composition needs at least a membership list that participants can learn and follow, forwarding of signed content without modification, typed relationships between the pairwise dialogs, and propagation of cancellation and termination to each of them. SIP took the two-party approach and later needed a separate framework and event package for conference state {{?RFC4353}} {{?RFC4575}}.
+
 
 ## Identity Management
 
