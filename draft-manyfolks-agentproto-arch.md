@@ -121,7 +121,7 @@ The widespread usage of AI Agents on the Internet has introduced new forms of ne
 
 These differ from the type of sessions created by the Session Initiation Protocol (SIP) [RFC3261], which are shorter lived and work between a single IP host for each participant.
 
-This document introduces concepts, terminology, reference architecture and protocol functional blocks for ACP, which manages agentic dialogs. An agentic dialog is defined as a session between two parties - a principal whose role is to provide input to, and receive output from, an agent - and the agent, which is running a process which has properties which are agentic in nature. The agentic properties that are relevant here are (1) conversational continuity, and (2) driven by natural language in each direction. These concepts are discussed in more detail in this document.
+This document introduces concepts, terminology, reference architecture and protocol functional blocks for ACP, which manages agentic dialogs. An agentic dialog is defined as a session among two or more participants - at least one principal, whose role is to provide input to, and receive output from, an agent - and at least one agent, which is running a process which has properties which are agentic in nature. The agentic properties that are relevant here are (1) conversational continuity, and (2) driven by natural language in each direction. These concepts are discussed in more detail in this document.
 
 This document breaks ACP down into three functional blocks - agentic dialog management, authorization and delegation, and identity management. As a session-like protocol, ACP rides on top of transport protocols. This document identifies requirements of these transport protocols to aid in their selection.
 
@@ -165,7 +165,7 @@ LLM Context:
 : Same as context. We used the adjective "LLM" in front of context to help differentiate LLM context from dialog context.
 
 Agentic Dialog:
-: An association between two parties - a principal whose role is to provide input to, and receive output from, an agent - and the agent, which is running a process which has properties which are agentic in nature and result in the maintenance of LLM context. The agentic properties that are relevant here are (1) conversational continuity, and (2) driven by natural language in each direction. An agentic dialog is associated with the LLM context it builds. ACP doesn't define how the agent maintains the LLM context; it merely allows for the establishment of an agentic dialog and exchange of data which allows the agent to do so.
+: An association among two or more participants - at least one principal, whose role is to provide input to, and receive output from, an agent - and at least one agent, which is running a process which has properties which are agentic in nature and result in the maintenance of LLM context. A dialog between exactly one principal and one agent is a pairwise dialog. The agentic properties that are relevant here are (1) conversational continuity, and (2) driven by natural language in each direction. An agentic dialog is associated with the LLM context it builds. ACP doesn't define how the agent maintains the LLM context; it merely allows for the establishment of an agentic dialog and exchange of data which allows the agent to do so.
 
 Input:
 : Information provided by the principal, which is used to drive the operation of the agent. In simplest terms, this is the stuff that the principal types or speaks to the AI agent, e.g., "I want to book a trip to Maui" or "That sounds like a good idea but what is the weather like that time of year?".
@@ -188,6 +188,9 @@ Dialog Context:
 
 Log:
 : The portion of the dialog context that is the append-only sequence of input from the principal and output (response, information and progress) from the agent.
+
+Controller:
+: The participant that holds the authoritative dialog context. Only the controller commits changes to the set of participants, to the dialog's expiry, and to its terminal state. Other participants request such changes. The controller role can move to another participant ({{evolution}}).
 
 Agentic Dialog Identifier (ADID):
 : An identifier which identifies an agentic dialog and the context associated with it. This identifier survives network interruption or change.
@@ -282,7 +285,7 @@ This is the core interaction pattern for A2A {A2A}.
 
 When we look at all of the interaction patterns, there is a common theme which runs through all of them - the notion of a long-lived association between two entities, with a growing context window as the interaction progresses, with a defined start and eventual finish. That's a mouthful, so we propose a specific name for this - an agentic dialog.
 
-An agentic dialog is defined as an association between two parties - a principal whose role is to provide input to, and receive output from, an agent - and the agent, which is running a process which has properties which are agentic in nature. The agentic properties that are relevant here are (1) conversational continuity, and (2) driven by natural language in each direction.
+An agentic dialog is defined as an association among two or more participants - at least one principal, whose role is to provide input to, and receive output from, an agent - and at least one agent, which is running a process which has properties which are agentic in nature. The agentic properties that are relevant here are (1) conversational continuity, and (2) driven by natural language in each direction.
 
 A dialog may involve zero or more tasks. A task is not a protocol object that must exist for every dialog; it is a descriptive unit of work that may be explicit, evolving, or absent.
 
@@ -290,7 +293,7 @@ The principal can be a human user (as in the user agent to AI agent case noted a
 
 The agentic dialog is facilitated by a protocol, which runs between a client (acting on behalf of the principal) and a server (acting on behalf of the agent). These distinctions are important, because the protocol needs to communicate information which is sometimes relevant only to the client (such as an identifier for the agentic dialog), and sometimes information relevant only to the principal - such as the text that is communicated. This layering is similar to how other Internet protocols operate, e.g, email - which has distinct concepts of envelope (meant for the mail agent) and the body (relevant for the recipient).
 
-The pairwise agentic dialog is the baseline model used throughout this document. Unless otherwise stated, the definitions, architectural properties, and functional decomposition described herein apply to this model. These descriptions do not preclude optional support for shared multi-party dialogs, as discussed in {{multi-party}}.
+The pairwise agentic dialog is the baseline model used throughout this document. Unless otherwise stated, the definitions, architectural properties, and functional decomposition described herein apply to this model. Every mechanism in this document applies to the pairwise dialog without change. A dialog can admit further participants while it runs ({{multi-party}}). Cascading linked dialogs ({{delegation}}) remains the way to delegate work, and to isolate one dialog's content and authority from another's.
 
 ## Definitional Properties
 
@@ -375,7 +378,7 @@ What ACP does exchange, is input and output. Input is information the principal 
 
 ACP doesn't define how the agent evolves the LLM context based on the input, nor does it define how the output from the agent is funnelled into ACP. This means that ACP is seeing just the "on-the-wire" exchange, and that exchange is stored in the log that is part of the dialog context. The dialog context is associated 1-1 with the agentic dialog. However, the mapping of an agentic dialog to the LLM context is a matter of local implementation.
 
-The distinction between LLM context and dialog context also aligns with the distinction between server and agent. The LLM context is a core property of the agent, NOT of the server, whereas the dialog context is a property of the server, and not its associated agent. In ACP,  we are conveying information to and from the agent on the server, but the LLM context lives with the agent. The protocol will concern itself with technical conveyance issues necessary to make sure both client and server have an aligned view of the dialog context. But, how that dialog context is related to the LLM context is a matter of local implementation.
+The distinction between LLM context and dialog context also aligns with the distinction between server and agent. The LLM context is a core property of the agent, NOT of the server, whereas the dialog context is a property of the protocol, and not of any agent. The participant that holds the authoritative copy of the dialog context is the controller ({{controller}}). It is often the agent's side, but it can be the principal's side or another participant, and the role can move during the dialog. In ACP,  we are conveying information to and from the agent on the server, but the LLM context lives with the agent. The protocol will concern itself with technical conveyance issues necessary to make sure every participant has an aligned view of the dialog context ({{controller}}). But, how that dialog context is related to the LLM context is a matter of local implementation.
 
 ### Log Content is Opaque to ACP
 
@@ -410,7 +413,7 @@ In the same way, a particular named agent - and any instance of an agentic dialo
 
 ACP, as an on-the-wire protocol, runs over an IP network between the clients and servers.
 
-The ACP protocol is fundamentally two-party - it is between a principal and an agent. More complex topologies are supported by cascading together multiple independent agentic dialogs. For example, a user might connect to a an agent for banking, and that agent connects to a second agent for a mortgage quote. In this case, there are two distinct agentic dialogs, two independent instances of ACP. They are correlated through delegated identities, the chain of dialog context identifiers passed from one to the other, and the correlation mechanisms described in this document.
+ACP runs among two or more participants, and the pairwise dialog between a principal and an agent is its baseline case. Delegation, and isolation between dialogs, are realized by cascading together multiple independent agentic dialogs. For example, a user might connect to a an agent for banking, and that agent connects to a second agent for a mortgage quote. In this case, there are two distinct agentic dialogs, two independent instances of ACP. They are correlated through delegated identities, the chain of dialog context identifiers passed from one to the other, and the correlation mechanisms described in this document.
 
 The clients and servers exist on IP hosts. The agent in the picture is conceptual in nature, and is not an IP host. It might be a human, but most often is an AI agent composed of a harness and LLM, building and using context fed by the input received from the server.
 
@@ -541,7 +544,7 @@ Output, like input, can contain all modalities. If a principal is providing inpu
 
 Not all agents and principals can handle all modalities. For this reason, ACP requires traditional negotiation capabilities, allowing them to be exchanged at the beginning of the agentic dialog.
 
-### Recovery
+### Recovery {#recovery}
 
 As noted in {#network-arch}, ACP needs to handle the fact that the agentic dialog can work even when the client and the server move between IP hosts through the lifetime of the dialog.
 
@@ -549,6 +552,30 @@ Similarly, ACP needs to provide recovery in case any of these hosts should fail 
 
 ACP also needs to provide rehydration. If a new client instance starts up in the middle of the dialog, it may need to hydrate any input or output which had been sent or received but not yet made it to any local databases used for storage.
 
+
+### Controller and Generations {#controller}
+
+One participant, the controller, holds the authoritative dialog context. Other participants send requests for changes. The controller decides on each request and commits the changes it accepts.
+
+Each commit produces a complete copy of the dialog context at the next generation, numbered one higher than the last. A receiver replaces its copy with the new one, rather than merging changes into it. A receiver rejects a dialog context whose generation is lower than the one it holds. On seeing a gap in generations, it requests the current dialog context from the controller.
+
+Redelivery of a request or of a dialog context never repeats its effects. A participant that has left or been removed remains in later dialog contexts with its final state, so that the dialog context records who took part.
+
+### Dialog Evolution {#evolution}
+
+An agentic dialog can change who takes part in it, their roles, and its controller, while it runs. The ADID is kept whenever the dialog context survives the change. A new agentic dialog is used only to delegate or isolate work, for work that continues after the dialog has ended, or where the dialog cannot survive the change. The kinds of change, and their effect on the ADID, are:
+
+- An endpoint moves to a new connection or host ({{recovery}}): the ADID is kept.
+- A new instance of the same participant takes over, for example after a restart or on another device: the ADID is kept.
+- A participant is admitted, leaves, or is removed by the controller while the dialog continues for the others: the ADID is kept.
+- A participant is replaced by a different one, in a single update that removes one and admits the other: the ADID is kept.
+- A participant's role or access changes: the ADID is kept.
+- The controller hands over control, or a named alternate takes over when the controller fails: the ADID is kept.
+- Work is delegated, or isolated from the dialog: a new linked dialog ({{delegation}}).
+- Work continues after the dialog has ended: a new agentic dialog with a "continuation-of" relationship ({{relationships}}).
+- The dialog ends: it is terminated, and the ADID is not reused.
+
+Each change is a security-relevant event, which the controller authorizes and records in the dialog context. Authority does not move with a role. A participant that takes over a role presents its own credentials, and does not inherit the authority of the participant it replaces. Authority held only by a departing participant ends when it leaves. The other participants learn of each change.
 
 ### Structured Error and Progress Signaling {#error-signaling}
 
@@ -630,12 +657,17 @@ access to authorized dialog context, and exercise scoped management
 permissions, subject to applicable authorization policies.
 
 Each participant in the shared logical dialog would typically see all of the input from the other participants (e.g., in the example above, Alice as principal 1 would see Bob's input "I don't like Bangkok Bistro"). However, a shared dialog does not imply direct communication between all
-participants or unrestricted visibility into the dialog context. Agent 1 in the picture would act as mediator, deciding what information is seen by each of the two principals.
+participants or unrestricted visibility into the dialog context. Content meant for some participants only is carried in a linked dialog whose existence the others learn, not filtered by Agent 1 at its discretion.
 
-Support for shared multi-party dialogs is optional. Pairwise dialogs remain the baseline ACP interaction model, and correlated pairwise dialogs remain a valid means of realizing multi-party interaction. The additional mechanisms required to support shared multi-party dialogs, including membership management and the distribution of authorized dialog context, are left to protocol design.
+ACP supports multi-party dialogs directly. An agentic dialog has two or more participants, and the pairwise dialog is its simplest case. A multi-party dialog has:
 
-OPEN ISSUE -  Do we want multi-party support? If we do, there are several different architectural approaches for it. One is - introduce the idea that an agentic dialog is foundationally multiparty, with two-party as a simplified sub-case. The alternative is to keep an agentic-dialog as two party, and introduce an additional protocol identifier - a "conference ID" - and associated primitives.
+- one set of participants, which every participant can learn;
+- one order of committed state changes ({{controller}});
+- one visibility scope.
 
+Each participant sends under its own identity, and receivers verify the sender of every message themselves. Participants join, leave and are replaced as described in {{evolution}}.
+
+Correlated pairwise dialogs remain a valid means of realizing multi-party interaction. Where an application composes a multi-party interaction from pairwise dialogs through a hub, the participants depend on the hub for state that no single pairwise dialog holds, so the hub exposes at least a membership list that participants can learn and follow, forwarding of signed content without modification, typed relationships between the pairwise dialogs, and propagation of cancellation and termination to each of them. SIP took the two-party approach and later needed a separate framework and event package for conference state {{?RFC4353}} {{?RFC4575}}.
 
 ## Identity Management
 
