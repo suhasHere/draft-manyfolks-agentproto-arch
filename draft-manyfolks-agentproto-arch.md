@@ -189,6 +189,9 @@ Dialog Context:
 Log:
 : The portion of the dialog context that is the append-only sequence of input from the principal and output (response, information and progress) from the agent.
 
+Participant:
+: An entity that takes part in an agentic dialog, such as a client acting for a principal, an agent, a tool, a gateway or a recorder. Each participant has an identifier that is unique within the dialog. Principal and agent are roles that a participant plays. One participant can play both roles, in the same dialog or in linked dialogs.
+
 Agentic Dialog Identifier (ADID):
 : An identifier which identifies an agentic dialog and the context associated with it. This identifier survives network interruption or change.
 
@@ -288,7 +291,7 @@ A dialog may involve zero or more tasks. A task is not a protocol object that mu
 
 The principal can be a human user (as in the user agent to AI agent case noted above), but the principal can also be an AI agent - as in the A2A case. The agent is typically an AI Agent, but it could be another human,  with that human being receiving the input and providing output. In this way, the term "agent" defined here refers strictly to the role in the protocol, which can be fulfilled by a human agent, an AI agent, or even traditional software. Indeed, in the A2T case, the agent might be a piece of software which supports only a small amount of conversational capability.
 
-The agentic dialog is facilitated by a protocol, which runs between a client (acting on behalf of the principal) and a server (acting on behalf of the agent). These distinctions are important, because the protocol needs to communicate information which is sometimes relevant only to the client (such as an identifier for the agentic dialog), and sometimes information relevant only to the principal - such as the text that is communicated. This layering is similar to how other Internet protocols operate, e.g, email - which has distinct concepts of envelope (meant for the mail agent) and the body (relevant for the recipient).
+The agentic dialog is facilitated by a protocol that runs among its participants. Where a protocol binding uses a client/server transport, the client typically acts on behalf of the principal and the server on behalf of the agent, but client and server name the endpoints of that transport only. They do not determine which participant is the principal or the agent: two agents acting for different principals, an agent that starts the dialog, or a tool that streams output are participants like any other. These distinctions are important, because the protocol needs to communicate information which is sometimes relevant only to the client (such as an identifier for the agentic dialog), and sometimes information relevant only to the principal - such as the text that is communicated. This layering is similar to how other Internet protocols operate, e.g, email - which has distinct concepts of envelope (meant for the mail agent) and the body (relevant for the recipient).
 
 The pairwise agentic dialog is the baseline model used throughout this document. Unless otherwise stated, the definitions, architectural properties, and functional decomposition described herein apply to this model. These descriptions do not preclude optional support for shared multi-party dialogs, as discussed in {{multi-party}}.
 
@@ -362,7 +365,7 @@ There is a distinction between the principal and the client. The principal exist
 
 In the same way, the "agent" exists outside of the protocol as well. It is an AI agent, though it could be a human being. The server is the piece of software - also traditional software - which implements ACP and is responsible for funneling information to and from the AI Agent.
 
-This distinction is important because it helps us understand how to properly layer the system.
+This distinction is important because it helps us understand how to properly layer the system. In the rest of this document, a participant is the entity that takes part in the dialog, and principal and agent are the roles it plays ({{membership}}).
 
 
 ### ACP Manages Dialog Context - not LLM Context
@@ -550,6 +553,22 @@ Similarly, ACP needs to provide recovery in case any of these hosts should fail 
 ACP also needs to provide rehydration. If a new client instance starts up in the middle of the dialog, it may need to hydrate any input or output which had been sent or received but not yet made it to any local databases used for storage.
 
 
+### Participants and Membership {#membership}
+
+Each participant has a state in the dialog: invited, active, left, rejected or revoked. A participant leaving does not by itself end the dialog. Only the participant that holds the authoritative dialog context commits a change of state.
+
+A participant enters a dialog in one of these ways:
+
+- Invitation: it is added in an update to the dialog context.
+- Join request: it asks to be admitted.
+- Sponsored admission: an existing participant asks for a participant that it vouches for to be admitted, such as a person from its own organization. This lets the side that does not hold the authoritative dialog context bring in its own people. The sponsor is recorded.
+- Join code: for a channel that cannot carry the ADID, such as a telephone call, a short-lived code issued in the dialog binds that channel to the dialog.
+- Guest: a party that has not authenticated can be admitted with its assurance recorded as none, limited by policy. It can raise its assurance later in the same dialog, without a new dialog.
+
+The party that admits a participant decides how much of the existing log the newcomer receives: none, from a given position, or all of it.
+
+A single participant can be revoked, and the dialog continues for the others. A new instance of an existing participant, for example after a restart or on another device, continues as the same participant: it authenticates, resynchronizes the dialog context, and the set of participants does not change.
+
 ### Structured Error and Progress Signaling {#error-signaling}
 
 ACP is required to carry more than the final output of the agent in each turn. It is required to also convey incremental output, progress updates, checkpoint states, cancellation states, and structured errors usable by an orchestrating peer. Error signaling is required to distinguish transport failure from application failure, authorization failure, policy rejection, timeout, validation failure, and interoperability problems. Progress and liveness notifications are required to be representable independently of final completion so that a peer can tell whether an agent is active, blocked on external input, or waiting in a recoverable state. It is required to ensure that terminal error or cancellation signals are not silently lost if an ordinary data stream fails.
@@ -660,6 +679,16 @@ Keeping these identities distinct is required so that the system can
 distinguish the principal, the delegating agent, and the delegated agent, and so that accountability can be
 assigned to the right entity.
 
+
+### Participant Descriptors {#descriptors}
+
+Each participant in the dialog context carries descriptors. Who may set each descriptor is fixed:
+
+- Declared and signed by the participant: its kind (person, agent or tool), the principal it acts for, the scope within which it can commit that principal, and its consent to recording and retention. The participant that holds the authoritative dialog context copies a declaration unchanged, and cannot refuse it.
+- Observed by another participant and attributed to that observer: the kind the observer detected, the consent it observed, and the assurance with which the participant was authenticated.
+- Set by the participant that holds the authoritative dialog context: the participant's access, and its sponsor, if any.
+
+When a participant discloses that it is an AI agent, its descriptor references the log entry that carried the disclosure. A participant's own claim to be a person is therefore distinguishable from another participant's detection of automation.
 
 # Security  {#security}
 
