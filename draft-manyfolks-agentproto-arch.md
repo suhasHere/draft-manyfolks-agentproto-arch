@@ -502,7 +502,7 @@ The ADID-Delegation-Chain described in {{delegation}} represents one form of typ
 Other potential relationship types include:
 
 - continuation-of: the dialog continues the work of the referenced dialog, for example after a handoff, or carries updates on its outcome after it ended. It does not by itself assert termination of the referenced dialog.
-- replaces: the dialog supersedes the referenced dialog in fulfilling a particular purpose. It is needed only where the referenced dialog cannot continue, since a dialog that survives the failure of a participant keeps its ADID ({{mediators}}).
+- replaces: the dialog supersedes the referenced dialog in fulfilling a particular purpose. It is needed only where the referenced dialog cannot continue, since a dialog that survives the failure or replacement of a participant keeps its ADID ({{evolution}}).
 - aggregated-from: the dialog combines results from several referenced dialogs. It is delegation from more than one parent. The dialog acts under the authority of each parent separately, and authority from different parents is not combined.
 
 Each relationship type is required to state whether lifecycle events follow it. Cancellation, termination, and revocation of a dialog propagate along delegation relationships to the dialogs delegated from it. They do not propagate along continuation-of, so a continuation can outlive the dialog it continues. This distinction is the one that matters for interoperability, so a baseline needs at least one relationship type of each kind.
@@ -557,7 +557,7 @@ Output, like input, can contain all modalities. If a principal is providing inpu
 
 Not all agents and principals can handle all modalities. For this reason, ACP requires traditional negotiation capabilities, allowing them to be exchanged at the beginning of the agentic dialog.
 
-### Recovery
+### Recovery {#recovery}
 
 As noted in {{network-arch}}, ACP needs to handle the fact that the agentic dialog can work even when the client and the server move between IP hosts through the lifetime of the dialog.
 
@@ -567,12 +567,37 @@ ACP also needs to provide rehydration. If a new client instance starts up in the
 
 Recovery needs to handle two cases differently.
 
-In a planned move, the server signals that the client should re-attach elsewhere, much like an HTTP/2 GOAWAY. The client resumes the agentic dialog on a new connection with the same ADID, authenticates again, and follows the normal resumption rules. A planned move of the endpoint that holds the authoritative dialog context ({{dialog-context-holder}}) is a hand-off of that role, not a new agentic dialog.
+In a planned move, the server signals that the client should re-attach elsewhere, much like an HTTP/2 GOAWAY. The client resumes the agentic dialog on a new connection with the same ADID, authenticates again, and follows the normal resumption rules. A planned move of the endpoint that holds the authoritative dialog context ({{dialog-context-holder}}) is a hand-off of that role, not a new agentic dialog ({{evolution}}).
 
 After an interruption, the client and server first resynchronize the dialog context, because its state may have changed while they were disconnected. They then establish the outcome of each request that was in flight before deciding whether to resend it. This is possible only if a receiver records that it has taken responsibility for a request before it starts to act on it, and keeps that record for as long as the agentic dialog can resume. A receiver that fails after acting on a request then never reports the request as not received. Taking responsibility for a request does not mean the request has completed.
 
 Requests carry identifiers that let a receiver detect a repeat. A repeated request with the same identifier is not processed again. A request that reuses an identifier for a different operation is refused. If the authoritative endpoint is unreachable, the others suspend actions that depend on unconfirmed state changes, and do not create a new agentic dialog solely because a path or an intermediary failed.
 
+
+### Dialog Evolution {#evolution}
+
+An agentic dialog can change who takes part in it, and which endpoint holds the authoritative dialog context ({{dialog-context-holder}}), while it runs. The ADID is kept whenever the dialog context survives the change. A new agentic dialog is used only to delegate or isolate work, for work that continues after the dialog has ended, or where the dialog cannot survive the change. The kinds of change, and their effect on the ADID, are:
+
+- An endpoint moves to a new connection or host, in a planned move or after an interruption ({{recovery}}): the ADID is kept.
+- A new instance of the same participant takes over, for example after a restart or when the principal moves to another device: the ADID is kept.
+- The role of holding the authoritative dialog context moves to another endpoint: the ADID is kept.
+- A participant is replaced by a different one, for example a failed mediator by another mediator, or an automated agent by a human agent: the ADID is kept where the replacement continues from the established dialog context. Otherwise the replacement opens a new agentic dialog with a "replaces" relationship ({{relationships}}).
+- Work is delegated, or isolated from the dialog: a new linked dialog ({{delegation}}).
+- Work continues after the dialog has ended: a new agentic dialog with a "continuation-of" relationship.
+- Further participants join, or leave while the dialog continues: only where shared multi-party dialogs are supported ({{multi-party}}).
+- The dialog ends: it is terminated, and the ADID is not reused.
+
+The following apply to every change that keeps the ADID:
+
+- Authority does not move with a role. A new instance or a replacement authenticates itself and presents its own authority. As for resumption, knowing the ADID or holding a copy of the dialog context confers none.
+- A replacement continues the dialog only if the party that delegated to the participant it replaces has authorized it. A new instance of the same participant continues it only if that participant is still entitled to the work in the dialog, because its assignment can change while its credentials remain valid. The participant that accepts the change checks which case applies.
+- A new instance or a replacement receives earlier input or output only after it has been established that it may receive it.
+- The other participants learn of the change: which participant now takes part, and that the earlier one no longer does. Authority held only by the earlier participant ends when it leaves.
+- Requests in flight at the time of the change follow {{recovery}}: their outcome is established before any of them is sent again.
+
+A participant that takes part in two dialogs, such as a mediator, changes each of them separately, and resuming one does not establish continuity in the other. For each dialog on the far side, its replacement either resumes the dialog, keeping its ADID and re-establishing the authorized correlation to it, or opens a new linked dialog with a "replaces" relationship. The participants on the near side learn which. A dialog that the replacement is not authorized to continue is terminated, and the termination propagates as for cancellation ({{cancellation}}).
+
+Each change is a lifecycle event of the agentic dialog and is recorded in its dialog context. These rules apply to the pairwise baseline, and do not depend on how the multi-party OPEN ISSUE in {{multi-party}} is resolved.
 
 ### Structured Error and Progress Signaling {#error-signaling}
 
@@ -616,7 +641,7 @@ A mediator is a participant, such as a gateway that translates between ACP and a
 - A mediator forwards signed objects, such as authorization requests and approvals, without modification. It translates only what the other protocol requires, so that the receiver can verify the original signer.
 - A mediator propagates cancellation, termination, and revocation to the linked dialogs it opened, and reports their outcomes back ({{cancellation}}).
 
-A failed mediator can be replaced. Where the agentic dialog survives, a replacement continues it from the established dialog context, keeping the same ADID, subject to authentication and authorization. Where the agentic dialog cannot survive, the replacement opens a new one and records a "replaces" relationship to the old one ({{relationships}}).
+A failed mediator can be replaced. The replacement deals with the agentic dialog on each side of it separately ({{evolution}}). Where a dialog survives, the replacement continues it from the established dialog context, keeping the same ADID, subject to authentication and authorization. Where it cannot survive, the replacement opens a new one and records a "replaces" relationship to the old one ({{relationships}}).
 
 Policy may require that a named mediator was validated. The protocol may carry a reference to evidence of that validation. A missing reference is a limit on what the receiver can conclude, not proof that no validation occurred.
 
