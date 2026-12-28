@@ -576,24 +576,24 @@ the delegating agent for the next. A delegating agent can re-delegate authority
 derived from the original principal. A delegation can be revoked or terminated
 independently of the agentic dialog in which it was used.
 
-In delegated use cases, there are two distinct agentic dialogs, each with a distinct dialog context and a distinct ADID. The first is between the principal and the delegating agent, and the second between the delegating agent and the delegated agent. We refer to the second of these as the delegated dialog context. The delegated dialog context has two additional pieces of meta-data - the ADID of the first dialog context, and the identity of the principal in the first context. The delegating agent is responsible for communicating these over ACP. Conceptually, it looks like this:
+In delegated use cases, there are two distinct agentic dialogs, each with a distinct dialog context and a distinct ADID. The first is between the principal and the delegating agent, and the second between the delegating agent and the delegated agent. We refer to the second of these as the delegated dialog context. The delegated dialog context carries the ADID of the first dialog context as a parent link. The identities of the original principal and of each delegator are carried in the delegation credential, not in the dialog context, so that a receiver does not depend on the delegating agent's word for them. The delegating agent presents that credential in the message that creates the delegated dialog. The proof of possession for the credential is bound to that message, covering at least the new ADID, the parent links and the invited participants, so a credential copied from one dialog cannot be used in another. Conceptually, it looks like this:
 
 ~~~
 
 Principal --------------> Delegating Agent --------------> Delegated Agent
               ADID:167                         ADID:293
                                                ADID-Delegation-Chain: 167
-                                               Delegated-From: Principal
+                                               Credential: Principal -> Delegating Agent
 
 ~~~
 
-ADID 167 refers to the agentic dialog between the principal and delegating agent. There is a separate agentic dialog, with ADID 293, between the delegating agent and the delegated agent. However, when the second agentic dialog is formed, the delegating agent provides the chain of prior ADIDs. In this case, there is just one - 167 - which refers to the agentic dialog which triggered it. The delegating agent also conveys the identity of the principal on whose behalf they are operating, in this case it is the original principal.
+ADID 167 refers to the agentic dialog between the principal and delegating agent. There is a separate agentic dialog, with ADID 293, between the delegating agent and the delegated agent. However, when the second agentic dialog is formed, the delegating agent provides the chain of prior ADIDs. In this case, there is just one - 167 - which refers to the agentic dialog which triggered it. The credential the delegating agent presents identifies the principal on whose behalf it is operating, in this case the original principal.
 
 The ADID-Delegation-Chain represents a specific form of typed dialog correlation, as described in {{relationships}}.
 
 The constraints in {{intent-execution}} and {{delegation-chain}} apply: the
 authority passed at each hop is limited to the delegated task and is not
-broadened along the chain.
+broadened along the chain. A receiver verifies each step of the chain: that it was granted by the previous holder, and that it is no broader than the step before it. A receiver treats authority that it cannot compare with the previous step as broader, and can do this without contacting each issuer. Where earlier ADIDs are withheld across a trust boundary, a participant detects delegation loops from the credential chain.
 
 ## Multi-party Interaction {#multi-party}
 
@@ -695,6 +695,28 @@ this traceability is required to be cryptographically verifiable, so that
 no party can later deny its role. The mechanism for recording and
 verifying it is outside the scope of this document.
 
+
+## Authorization Checkpoints {#checkpoints}
+
+An authorization checkpoint is a signed request to authorize one action, together with a signed answer. Where a resource refused the action, the request carries the resource's own description of it, and that description governs.
+
+- Relaying: a participant that relays a checkpoint toward the approver wraps the original without modifying it. Each relaying participant can answer with the same decision or a stricter one, never a broader one.
+- Narrowing: any change made to the request on approval only narrows it. The action performed has to match the action approved.
+- Single use: an approval authorizes one action, for one use, and is bound to the key of the participant that will perform it. Redelivery does not allow a second use.
+- Deadline: a request carries a deadline. An answer that arrives after the deadline is ignored.
+- More than one decision: an action can require both the consent of the delegation chain and the authorization of the resource owner. Neither substitutes for the other.
+- Principal confirmation: where policy requires the principal's own decision, the answer is made with a key bound to the principal, so that it is distinguishable from an answer made by the principal's agent.
+- Native prompts: where an application protocol has its own prompt, such as the A2A auth-required state or MCP elicitation, that prompt carries or references the checkpoint.
+
+The mechanisms that provide these properties, such as proof of possession and token binding, are expected to come from the OAuth and WIMSE working groups.
+
+## Revocation {#revocation}
+
+When a credential that a participant relies on is revoked, the participant stops the work that depends on it, terminates the dialogs delegated under it, or leaves the dialog. Each delegator relays a revocation to the holders it delegated to, including holders that the revoker does not know of. Delegations from the same parent that do not depend on the revoked credential are unaffected.
+
+When a participant cannot determine whether a credential has been revoked, it suspends the work that depends on it, and rejects new requests under it with a reason saying that authorization is unavailable. It keeps the dialog. A revoked credential stops work; a status that cannot be determined suspends it.
+
+A delegation can be issued so that it ends when the work it was issued for ends.
 
 # Transport Aspects {#transport}
 
