@@ -83,6 +83,20 @@ informative:
     target: https://www.anthropic.com/research/effective-context-engineering-for-ai-agents
     date: 2025
 
+  OTEL:
+    title: "OpenTelemetry Specification"
+    author:
+      - org: OpenTelemetry
+    target: https://opentelemetry.io/docs/specs/otel/
+    date: 2024
+
+  W3C-TRACE-CONTEXT:
+    title: "Trace Context"
+    author:
+      - org: W3C
+    target: https://www.w3.org/TR/trace-context/
+    date: 2021
+
 
   RFC3261:
 
@@ -811,7 +825,18 @@ this traceability is required to be cryptographically verifiable, so that
 no party can later deny its role. The mechanism for recording and
 verifying it is outside the scope of this document.
 
-So that such a mechanism can work later, ACP retains what it needs as part of the dialog context. That includes the ADIDs, the typed relationships between dialogs, and the identities of the original principal and of each agent. Retaining them is not enough on its own. They need to be verifiable, for example through signed control messages and a chain of hashes over successive dialog context states, so that a party cannot later rewrite the record unnoticed.
+Audit systems, and services that collect, store or present records, are outside the scope of this document. What is in scope is that ACP gives such a system what it needs. None of the following exists for audit alone: each is needed for the protocol's own operation, and an audit system relies on it. ACP is required to have these properties:
+
+- Correlation: every agentic dialog has an ADID, and the typed relationships between dialogs ({{relationships}}) let records made by different participants be joined along a delegation chain. Across a trust boundary, the ADID of the dialog at the boundary is the shared point of correlation, and further identifiers cross only by agreement ({{trust-boundaries}}).
+- Attribution: every control message and every log entry can be attributed to the participant that sent it, and a receiver can verify this from public keys, without relying on the account of the hop that delivered it. An approval made by a principal is distinguishable from one made by its agent.
+- Ordering: changes to the dialog context are committed in a single order that every participant can refer to, so that records made by different participants describe the same sequence of states.
+- History integrity: a participant can detect that the history it holds differs from the history another participant holds, or that it was altered, reordered or truncated afterwards. For example, each dialog context state can carry a hash of the previous state, and each participant can confirm the hash of the state it accepted. The protocol chooses the mechanism.
+- Durable verification: what a participant signed remains verifiable after the agentic dialog ends and after the credentials used have expired, given the keys that were valid at the time.
+- Selective disclosure: a participant can show that a given entry or approval is part of the record without disclosing the rest of the log.
+
+These properties are what an auditor needs from ACP. How an auditor collects records, how long they are kept, and how much it can recover across organizations are outside the scope of this document.
+
+Many deployments already correlate operations with distributed tracing, such as OpenTelemetry {{OTEL}}. As an informational practice, a participant can record the ADID as an attribute of the spans it emits for work in an agentic dialog, and can carry a W3C Trace Context traceparent {{W3C-TRACE-CONTEXT}} with ACP messages inside its own trust boundary. An observability or audit system can then join ACP records with its traces through the ADID. A trace identifier is a correlation aid only. It is assigned by an operator, and does not show who sent a message, that a record is unaltered, or what authority an agent held; those come from the properties above. ACP does not require a trace identifier at every hop, and a trace identifier crosses a trust boundary only by agreement.
 
 
 # Transport Aspects {#transport}
